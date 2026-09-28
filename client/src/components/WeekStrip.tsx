@@ -2,7 +2,7 @@ import { useDaysRange } from "../api/queries";
 import type { ChallengeStatus } from "../api/types";
 import { dayOfMonth, getWorkWeekDates, weekdayShort } from "../lib/dateUtils";
 import { Flap, type FlapState } from "./Flap";
-import { IconCalendar } from "./icons";
+import { IconAlcohol, IconCalendar } from "./icons";
 
 interface WeekStripProps {
   today: string;
@@ -30,12 +30,26 @@ export function WeekStrip({ today, challenge, onOpenCalendar }: WeekStripProps) 
         {weekDates.map((date) => {
           const info = byDate.get(date);
           const isToday = date === today;
-          const state: FlapState = info?.isFuture ? "future" : info?.achieved ? "done" : isToday ? "blank" : "missed";
+          const isAlcoholOnly = !info?.isFuture && !info?.achieved && !isToday && info?.failedOnlyByAlcohol;
+          const state: FlapState = info?.isFuture
+            ? "future"
+            : info?.achieved
+              ? "done"
+              : isAlcoholOnly
+                ? "alcohol"
+                : isToday
+                  ? "blank"
+                  : "missed";
           return (
             <div key={date} className="day-chip">
               <span className="day-chip__weekday">{weekdayShort(date)}</span>
-              <Flap size="sm" state={state} className={isToday ? "flap--today" : undefined}>
-                {dayOfMonth(date)}
+              <Flap
+                size="sm"
+                state={state}
+                className={isToday ? "flap--today" : undefined}
+                title={isAlcoholOnly ? "Alles gehaald, behalve geen alcohol" : undefined}
+              >
+                {isAlcoholOnly ? <IconAlcohol /> : dayOfMonth(date)}
               </Flap>
             </div>
           );

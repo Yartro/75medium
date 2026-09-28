@@ -91,6 +91,7 @@ export interface RangeDaySummary {
   hasLog: boolean;
   isToday: boolean;
   isFuture: boolean;
+  failedOnlyByAlcohol: boolean;
 }
 
 export interface TeamMemberSummary {
@@ -100,5 +101,5 @@ export interface TeamMemberSummary {
   dayNumber: number | null;
   totalRequiredDays: number;
   achievedDaysCount: number;
-  recentDays: { date: string; achieved: boolean; isToday: boolean }[];
+  recentDays: { date: string; achieved: boolean; isToday: boolean; failedOnlyByAlcohol: boolean }[];
 }

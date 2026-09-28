@@ -1,6 +1,6 @@
 import { app } from "@azure/functions";
 import { requireAuth } from "../shared/auth";
-import { computeChallengeStatus, isDayAchieved } from "../shared/challengeMath";
+import { computeChallengeStatus, isDayAchieved, isDayFailedOnlyByAlcohol } from "../shared/challengeMath";
 import { addDays, getTodayISO } from "../shared/dateUtils";
 import { json, withErrorHandling } from "../shared/httpHelpers";
 import { getLogsMapInRange, getSettings } from "../shared/tableClient";
@@ -27,13 +27,14 @@ app.http("getTeam", {
         const logsByDate = await getLogsMapInRange(user.id, from, today);
         const challenge = computeChallengeStatus(settings.startDate, today, logsByDate, settings);
 
-        const recentDays: { date: string; achieved: boolean; isToday: boolean }[] = [];
+        const recentDays: { date: string; achieved: boolean; isToday: boolean; failedOnlyByAlcohol: boolean }[] = [];
         for (let d = recentStart; d <= today; d = addDays(d, 1)) {
           if (d < settings.startDate) continue;
           recentDays.push({
             date: d,
             achieved: isDayAchieved(logsByDate.get(d), settings, logsByDate.get(addDays(d, -1))),
             isToday: d === today,
+            failedOnlyByAlcohol: isDayFailedOnlyByAlcohol(logsByDate.get(d), settings, logsByDate.get(addDays(d, -1))),
           });
         }
 

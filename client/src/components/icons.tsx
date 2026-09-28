@@ -70,6 +70,16 @@ export function IconNoAlcohol(props: IconProps) {
   );
 }
 
+export function IconAlcohol(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 3h10l-1.2 8.2a3.8 3.8 0 0 1-3.8 3.3 3.8 3.8 0 0 1-3.8-3.3L7 3Z" />
+      <path d="M12 14.5V21M8.5 21h7" />
+      <path d="M7.6 6.5h8.8" />
+    </svg>
+  );
+}
+
 export function IconCalendar(props: IconProps) {
   return (
     <svg {...base(props)}>

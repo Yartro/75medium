@@ -1,6 +1,6 @@
 import { app } from "@azure/functions";
 import { requireAuth } from "../shared/auth";
-import { computeChallengeStatus, isDayAchieved } from "../shared/challengeMath";
+import { computeChallengeStatus, isDayAchieved, isDayFailedOnlyByAlcohol } from "../shared/challengeMath";
 import { addDays, getTodayISO, isValidDateIso } from "../shared/dateUtils";
 import { ValidationError } from "../shared/httpErrors";
 import { json, withErrorHandling } from "../shared/httpHelpers";
@@ -38,6 +38,7 @@ app.http("getDaysRange", {
         hasLog: logsByDate.has(d),
         isToday: d === today,
         isFuture: d > today,
+        failedOnlyByAlcohol: isDayFailedOnlyByAlcohol(logsByDate.get(d), settings, logsByDate.get(addDays(d, -1))),
       });
     }
 

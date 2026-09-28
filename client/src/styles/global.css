@@ -23,6 +23,9 @@
   --brick: #b5533f;
   --brick-bg: rgba(181, 83, 63, 0.18);
 
+  --yellow: #e0c22e;
+  --yellow-ink: #2a2306;
+
   --text: #eee7d8;
   --text-muted: #9c968a;
   --border-steel: #46494b;
@@ -367,6 +370,11 @@ textarea {
 .flap--missed {
   background: var(--brick);
   color: #2a120c;
+}
+
+.flap--alcohol {
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 
 .flap--today {

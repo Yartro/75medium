@@ -32,6 +32,30 @@ export function isDayAchieved(
 }
 
 /**
+ * True when every requirement except noAlcoholDone was met - i.e. the day
+ * was missed solely because of alcohol. Purely informational: it has no
+ * effect on isDayAchieved or the missed-day/banking math above.
+ */
+export function isDayFailedOnlyByAlcohol(
+  log: DailyLogEntity | undefined,
+  settings: Settings,
+  previousLog?: DailyLogEntity
+): boolean {
+  if (!log) return false;
+  const waterGoal = resolveWaterGoalMl(settings);
+  const dietOk = log.dietDone === true || log.dietCheatUsed === true;
+  const workoutOk = log.workoutDone === true || previousLog?.workoutExtraDone === true;
+  return (
+    log.noAlcoholDone === false &&
+    log.waterMl >= waterGoal &&
+    workoutOk &&
+    log.readingOrPodcastDone === true &&
+    dietOk &&
+    log.meditateDone === true
+  );
+}
+
+/**
  * Every past day (startDate..yesterday) that was not fully achieved pushes the
  * required total length out by one day. Nothing here is stored as a counter -
  * it is recomputed fresh from logsByDate on every call, so retroactive edits

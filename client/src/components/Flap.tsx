@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type FlapState = "blank" | "done" | "partial" | "missed" | "today" | "future";
+export type FlapState = "blank" | "done" | "partial" | "missed" | "today" | "future" | "alcohol";
 
 interface FlapProps {
   state?: FlapState;
