@@ -12,7 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/** Ververst weer, 75 Medium en Spotify elke 15 minuten (minimum van Android). */
+/** Ververst weer en Spotify elke 15 minuten (minimum van Android). */
 class RefreshWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         Repo.refreshAll(applicationContext)

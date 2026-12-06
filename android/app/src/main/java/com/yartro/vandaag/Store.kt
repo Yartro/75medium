@@ -2,26 +2,13 @@ package com.yartro.vandaag
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Alle instellingen en de laatst bekende widget-data, in één SharedPreferences-bestand. */
 class Store(context: Context) {
     private val p: SharedPreferences =
         context.applicationContext.getSharedPreferences("vandaag", Context.MODE_PRIVATE)
-
-    // --- 75 Medium ---
-    var mediumBaseUrl: String
-        get() = p.getString("mediumBaseUrl", "") ?: ""
-        set(v) = p.edit().putString("mediumBaseUrl", v.trim().trimEnd('/')).apply()
-    var mediumToken: String
-        get() = p.getString("mediumToken", "") ?: ""
-        set(v) = p.edit().putString("mediumToken", v).apply()
-    var mediumName: String
-        get() = p.getString("mediumName", "") ?: ""
-        set(v) = p.edit().putString("mediumName", v).apply()
-    var cupSizeMl: Int
-        get() = p.getInt("cupSizeMl", 250)
-        set(v) = p.edit().putInt("cupSizeMl", v).apply()
 
     // --- Spotify ---
     var spotifyClientId: String
@@ -55,9 +42,13 @@ class Store(context: Context) {
     var weather: JSONObject
         get() = json("weather")
         set(v) = p.edit().putString("weather", v.toString()).apply()
-    var medium: JSONObject
-        get() = json("medium")
-        set(v) = p.edit().putString("medium", v.toString()).apply()
+    /** Laatste WhatsApp-gesprekken, nieuwste eerst. */
+    var chats: JSONArray
+        get() = runCatching { JSONArray(p.getString("chats", "[]")) }.getOrDefault(JSONArray())
+        set(v) = p.edit().putString("chats", v.toString()).apply()
+    var showMessageText: Boolean
+        get() = p.getBoolean("showMessageText", true)
+        set(v) = p.edit().putBoolean("showMessageText", v).apply()
     var spotify: JSONObject
         get() = json("spotify")
         set(v) = p.edit().putString("spotify", v.toString()).apply()

@@ -1,7 +1,6 @@
 package com.yartro.vandaag
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -33,7 +32,6 @@ object Repo {
     suspend fun refreshAll(context: Context, force: Boolean = false) = coroutineScope {
         val jobs = listOf(
             async { refreshWeather(context, force) },
-            async { refreshMedium(context) },
             async { refreshSpotify(context) },
         )
         jobs.forEach { it.await() }
@@ -50,50 +48,6 @@ object Repo {
             .onFailure { Log.w(TAG, "weer", it) }
     }
 
-    // ---------- 75 Medium ----------
-
-    suspend fun refreshMedium(context: Context) = withContext(Dispatchers.IO) {
-        val store = Store(context)
-        if (store.mediumToken.isEmpty()) return@withContext
-        runCatching { storeDay(store, MediumApi(store).today()) }
-            .onFailure { markError(store, it) }
-    }
-
-    suspend fun toggleTask(context: Context, key: String) = withContext(Dispatchers.IO) {
-        val store = Store(context)
-        val snap = store.medium
-        val log = snap.optJSONObject("log") ?: return@withContext
-        val newValue = !log.optBoolean(key)
-        // Optimistisch: meteen tonen, daarna de echte stand van de server.
-        log.put(key, newValue); snap.put("log", log); store.medium = snap
-        pushWidget(context)
-        runCatching { storeDay(store, MediumApi(store).patchToday(key, newValue)) }
-            .onFailure { markError(store, it); log.put(key, !newValue); store.medium = snap.put("log", log) }
-        pushWidget(context)
-    }
-
-    suspend fun addWater(context: Context) = withContext(Dispatchers.IO) {
-        val store = Store(context)
-        val snap = store.medium
-        val log = snap.optJSONObject("log") ?: return@withContext
-        val cup = store.cupSizeMl
-        log.put("waterMl", log.optInt("waterMl") + cup); store.medium = snap.put("log", log)
-        pushWidget(context)
-        runCatching { storeDay(store, MediumApi(store).addWater(cup)) }
-            .onFailure { markError(store, it); log.put("waterMl", log.optInt("waterMl") - cup); store.medium = snap.put("log", log) }
-        pushWidget(context)
-    }
-
-    private fun storeDay(store: Store, day: JSONObject) {
-        store.medium = day.put("fetchedAt", System.currentTimeMillis()).put("error", "")
-    }
-
-    private fun markError(store: Store, t: Throwable) {
-        Log.w(TAG, "75 Medium", t)
-        val msg = if (t is Http.HttpError && t.code == 401) "Opnieuw inloggen" else "Offline"
-        store.medium = store.medium.put("error", msg)
-    }
-
     // ---------- Spotify ----------
 
     suspend fun refreshSpotify(context: Context) = withContext(Dispatchers.IO) {
@@ -106,9 +60,11 @@ object Repo {
                 // Niets actief: laat de laatste track staan maar als gepauzeerd.
                 store.spotify = store.spotify.put("isPlaying", false).put("error", "")
             } else {
-                val prevArt = store.spotify.optString("artUrl")
+                val prev = store.spotify
+                val prevArt = prev.optString("artUrl")
                 store.spotify = np.put("error", "").put("updatedAt", System.currentTimeMillis())
-                if (np.optString("artUrl") != prevArt || !artFile(context).exists()) {
+                    .put("accent", prev.optInt("accent", -1))
+                if (np.optString("artUrl") != prevArt || !Art.cover(context).exists()) {
                     downloadArt(context, np.optString("artUrl"))
                 }
             }
@@ -153,25 +109,13 @@ object Repo {
 
     // ---------- Album-art ----------
 
-    fun artFile(context: Context) = File(context.filesDir, "art.png")
-
     private fun downloadArt(context: Context, url: String) {
-        if (url.isEmpty()) { artFile(context).delete(); return }
+        if (url.isEmpty()) { Art.clear(context); return }
         runCatching {
             Http.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
                 val bytes = r.body?.bytes() ?: return
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { saveArt(context, it) }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { Art.save(context, it) }
             }
         }.onFailure { Log.w(TAG, "art", it) }
     }
-
-    fun saveArt(context: Context, bmp: Bitmap) {
-        val scaled = Bitmap.createScaledBitmap(bmp, 240, 240, true)
-        val tmp = File(context.filesDir, "art.tmp")
-        tmp.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        tmp.renameTo(artFile(context))
-    }
-
-    fun loadArt(context: Context): Bitmap? =
-        artFile(context).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 }

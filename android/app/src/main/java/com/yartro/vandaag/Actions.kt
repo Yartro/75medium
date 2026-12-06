@@ -12,19 +12,6 @@ class SpotifyAction : ActionCallback {
     }
 }
 
-class ToggleTaskAction : ActionCallback {
-    companion object { val KEY = ActionParameters.Key<String>("key") }
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        Repo.toggleTask(context, parameters[KEY] ?: return)
-    }
-}
-
-class AddWaterAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        Repo.addWater(context)
-    }
-}
-
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Repo.refreshAll(context, force = true)

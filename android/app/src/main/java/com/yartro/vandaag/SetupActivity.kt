@@ -28,13 +28,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Eenvoudig instellingenscherm: inloggen bij 75 Medium, Spotify koppelen, plaats voor het weer. */
+/** Eenvoudig instellingenscherm: Spotify koppelen, meldingstoegang voor WhatsApp, plaats voor het weer. */
 class SetupActivity : Activity() {
     private val scope = MainScope()
     private lateinit var store: Store
     private lateinit var root: LinearLayout
 
-    private lateinit var mediumStatus: TextView
+    private lateinit var textToggle: Button
     private lateinit var spotifyStatus: TextView
     private lateinit var spotifyButton: Button
     private lateinit var liveStatus: TextView
@@ -92,17 +92,7 @@ class SetupActivity : Activity() {
             text = "VANDAAG"
             typeface = condensed; textSize = 34f; setTextColor(flap); letterSpacing = 0.06f
         })
-        root.addView(label("Eén widget voor klok, weer, Spotify en je 75 Medium-dag."))
-
-        // ---- 75 Medium
-        val medium = card("75 MEDIUM")
-        val url = input("https://…azurestaticapps.net", store.mediumBaseUrl, InputType.TYPE_TEXT_VARIATION_URI)
-        val name = input("Je voornaam", store.mediumName, InputType.TYPE_TEXT_VARIATION_PERSON_NAME)
-        medium.addView(label("Adres van de webapp")); medium.addView(url)
-        medium.addView(label("Naam")); medium.addView(name)
-        mediumStatus = label("")
-        medium.addView(button("Inloggen") { loginMedium(url.text.toString(), name.text.toString()) })
-        medium.addView(mediumStatus)
+        root.addView(label("Eén widget voor klok, weer, Spotify en WhatsApp."))
 
         // ---- Spotify
         val sp = card("SPOTIFY")
@@ -124,13 +114,27 @@ class SetupActivity : Activity() {
         spotifyStatus = label("")
         sp.addView(spotifyStatus)
 
-        sp.addView(label("\nLive updates: laat de widget direct zien wanneer Spotify van nummer wisselt. " +
-            "Hiervoor vraagt Android om 'meldingstoegang'. De app leest alleen de media-sessie van Spotify."))
-        sp.addView(button("Live updates instellen", primary = false) {
+        // ---- WhatsApp + live Spotify
+        val wa = card("WHATSAPP")
+        wa.addView(label(
+            "WhatsApp heeft geen API voor persoonlijke chats. De widget leest daarom je " +
+            "WhatsApp-meldingen (afzender, bericht, profielfoto), net als je smartwatch. " +
+            "Hiervoor vraagt Android om 'meldingstoegang'. Dezelfde toegang laat de widget ook direct " +
+            "zien wanneer Spotify van nummer wisselt.\n" +
+            "Alleen meldingen van WhatsApp en Spotify worden gelezen; er gaat niets van je telefoon af."
+        ))
+        wa.addView(button("Meldingstoegang instellen") {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         })
         liveStatus = label("")
-        sp.addView(liveStatus)
+        wa.addView(liveStatus)
+        textToggle = button("", primary = false) {
+            store.showMessageText = !store.showMessageText
+            updateStatuses()
+            scope.launch { Repo.pushWidget(applicationContext) }
+        }
+        wa.addView(textToggle)
+        wa.addView(label("Zet berichttekst uit als je niet wilt dat iedereen die je homescreen ziet je berichten kan lezen."))
 
         // ---- Weer
         val w = card("WEER")
@@ -148,45 +152,21 @@ class SetupActivity : Activity() {
     }
 
     private fun updateStatuses() {
-        if (!::mediumStatus.isInitialized) return
-        mediumStatus.text = if (store.mediumToken.isNotEmpty()) "✓ Ingelogd als ${store.mediumName}" else "Niet ingelogd"
+        if (!::liveStatus.isInitialized) return
+        textToggle.text = if (store.showMessageText) "Berichttekst tonen: aan" else "Berichttekst tonen: uit"
         val connected = SpotifyApi(store).isConnected
         spotifyStatus.text = if (connected) "✓ Gekoppeld" else "Niet gekoppeld"
         spotifyButton.text = if (connected) "Ontkoppel Spotify" else "Koppel Spotify"
-        liveStatus.text = if (MediaListenerService.isEnabled(this)) "✓ Live updates staan aan" else "Live updates staan uit"
+        liveStatus.text = if (ListenerService.isEnabled(this)) "✓ Meldingstoegang staat aan" else "Meldingstoegang staat uit"
         weatherStatus.text = "Huidige plaats: ${store.placeName}"
     }
 
     // ------------------------------------------------------------------ acties
 
-    private fun loginMedium(url: String, name: String) {
-        if (url.isBlank() || name.isBlank()) { toast("Vul adres en naam in"); return }
-        store.mediumBaseUrl = if (url.startsWith("http")) url else "https://$url"
-        mediumStatus.text = "Bezig…"
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val api = MediumApi(store)
-                    val r = api.login(name.trim())
-                    store.mediumToken = r.getString("token")
-                    store.mediumName = r.optString("name", name)
-                    store.cupSizeMl = api.settings().optInt("cupSizeMl", 250)
-                }
-            }
-            result.onFailure {
-                mediumStatus.text = if (it is Http.HttpError && it.code == 401) "Naam onbekend" else "Mislukt: ${it.message}"
-            }.onSuccess {
-                updateStatuses()
-                Repo.refreshMedium(applicationContext)
-                Repo.pushWidget(applicationContext)
-            }
-        }
-    }
-
     private fun toggleSpotify(clientId: String) {
         val api = SpotifyApi(store)
         if (api.isConnected) {
-            api.disconnect(); updateStatuses()
+            api.disconnect(); Art.clear(this); updateStatuses()
             scope.launch { Repo.pushWidget(applicationContext) }
             return
         }

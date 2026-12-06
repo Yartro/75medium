@@ -6,6 +6,8 @@
 
     <queries>
         <package android:name="com.spotify.music" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
@@ -50,10 +52,19 @@
                 android:resource="@xml/daily_widget_info" />
         </receiver>
 
-        <!-- Optioneel: live 'nu aan het spelen' zonder polling. Leest alleen de
-             media-sessie van Spotify; besturen gaat altijd via de Web API. -->
+        <!-- Opent een WhatsApp-gesprek vanuit de widget (onzichtbaar tussenscherm). -->
+        <activity
+            android:name=".OpenChatActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Meldingstoegang: WhatsApp-berichten + live Spotify-updates.
+             Leest alleen meldingen van WhatsApp en de media-sessie van Spotify. -->
         <service
-            android:name=".MediaListenerService"
+            android:name=".ListenerService"
             android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
